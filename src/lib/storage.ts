@@ -1,5 +1,5 @@
 import { STORAGE_KEY } from "@/data/stretches";
-import type { DailyStats, PersistedState } from "@/types/stretchpulse";
+import type { DailyStats, PersistedState, ThemeMode } from "@/types/stretchpulse";
 
 export interface LoadedPreferences {
   focusMinutes?: number;
@@ -7,6 +7,7 @@ export interface LoadedPreferences {
   autoStart?: boolean;
   soundEnabled?: boolean;
   volume?: number;
+  theme?: ThemeMode;
   stats?: DailyStats;
 }
 
@@ -61,6 +62,10 @@ export function loadPersistedState(): LoadedPreferences | null {
       loaded.volume = data.volume;
     }
 
+    if (data.theme === "light" || data.theme === "dark") {
+      loaded.theme = data.theme;
+    }
+
     if (
       data.stats &&
       typeof data.stats === "object" &&
@@ -88,7 +93,9 @@ export function loadPersistedState(): LoadedPreferences | null {
   }
 }
 
-export function savePersistedState(state: Omit<PersistedState, "stats"> & { stats: DailyStats }): void {
+export function savePersistedState(
+  state: Omit<PersistedState, "stats"> & { stats: DailyStats },
+): void {
   if (typeof window === "undefined") {
     return;
   }
@@ -100,6 +107,7 @@ export function savePersistedState(state: Omit<PersistedState, "stats"> & { stat
       autoStart: state.autoStart,
       soundEnabled: state.soundEnabled,
       volume: state.volume,
+      theme: state.theme,
       stats: {
         date: new Date().toDateString(),
         stretchesDone: state.stats.stretchesDone,

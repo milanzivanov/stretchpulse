@@ -20,11 +20,13 @@ import type {
   DailyStats,
   ModalState,
   NotificationStatus,
+  ThemeMode,
   TimerMode,
 } from "@/types/stretchpulse";
 
 export interface StretchPulseState {
   mode: TimerMode;
+  theme: ThemeMode;
   focusMinutes: number;
   stretchMinutes: number;
   remainingSeconds: number;
@@ -42,6 +44,7 @@ export interface StretchPulseState {
 
 const SERVER_SNAPSHOT: StretchPulseState = {
   mode: "focus",
+  theme: "light",
   focusMinutes: DEFAULT_FOCUS_MINUTES,
   stretchMinutes: DEFAULT_STRETCH_MINUTES,
   remainingSeconds: DEFAULT_FOCUS_MINUTES * 60,
@@ -73,9 +76,16 @@ function initClientSnapshot(): StretchPulseState {
   const saved = loadPersistedState();
   const focusMinutes = saved?.focusMinutes ?? DEFAULT_FOCUS_MINUTES;
   const stretchMinutes = saved?.stretchMinutes ?? DEFAULT_STRETCH_MINUTES;
+  const prefersDark =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const initialTheme: ThemeMode =
+    saved?.theme ?? (prefersDark ? "dark" : SERVER_SNAPSHOT.theme);
 
   return {
     ...SERVER_SNAPSHOT,
+    theme: initialTheme,
     focusMinutes,
     stretchMinutes,
     totalSeconds: focusMinutes * 60,
@@ -122,6 +132,7 @@ function persist(next: StretchPulseState): void {
     autoStart: next.autoStart,
     soundEnabled: next.soundEnabled,
     volume: next.volume,
+    theme: next.theme,
     stats: next.stats,
   });
 }
@@ -223,6 +234,16 @@ function tick(): void {
 }
 
 export const stretchPulseActions = {
+  toggleTheme(): void {
+    setState(
+      (prev) => ({
+        ...prev,
+        theme: prev.theme === "light" ? "dark" : "light",
+      }),
+      true,
+    );
+  },
+
   toggleStartPause(): void {
     const curr = getSnapshot();
     if (curr.isRunning) {
@@ -282,7 +303,8 @@ export const stretchPulseActions = {
         isRunning: false,
         totalSeconds: total,
         remainingSeconds: total,
-        modal: nextMode === "stretch" ? { open: true, isTest: false } : prev.modal,
+        modal:
+          nextMode === "stretch" ? { open: true, isTest: false } : prev.modal,
       };
     });
   },
@@ -350,7 +372,10 @@ export const stretchPulseActions = {
   testReminder(): void {
     const curr = getSnapshot();
     playChime("stretch", curr.soundEnabled, curr.volume);
-    sendBrowserNotification("StretchPulse Test", "Time to stand up and stretch!");
+    sendBrowserNotification(
+      "StretchPulse Test",
+      "Time to stand up and stretch!",
+    );
     setState((prev) => ({
       ...prev,
       modal: { open: true, isTest: true },
@@ -394,10 +419,27 @@ export const stretchPulseActions = {
     setState((prev) => ({ ...prev, volume: clamped / 100 }), true);
   },
 
+  prevStretch(): void {
+    setState((prev) => ({
+      ...prev,
+      stretchIndex: (prev.stretchIndex - 1 + STRETCHES.length) % STRETCHES.length,
+    }));
+  },
+
   nextStretch(): void {
     setState((prev) => ({
       ...prev,
       stretchIndex: (prev.stretchIndex + 1) % STRETCHES.length,
+    }));
+  },
+
+  selectStretch(index: number): void {
+    if (index < 0 || index >= STRETCHES.length) {
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      stretchIndex: index,
     }));
   },
 
@@ -453,6 +495,11 @@ export const stretchPulseActions = {
 export function useStretchPulse() {
   const state = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
+  // Sync theme attribute on <html>
+  useEffect(() => {
+    document.documentElement.dataset.theme = state.theme;
+  }, [state.theme]);
+
   // Manage 1-second timer interval while running
   useEffect(() => {
     if (!state.isRunning) {
@@ -470,6 +517,41 @@ export function useStretchPulse() {
     const phaseLabel = state.mode === "focus" ? "Focus" : "Stretch";
     document.title = `${timeStr} — ${phaseLabel} | StretchPulse`;
   }, [state.remainingSeconds, state.mode]);
+
+  // Subtle keyboard shortcuts (Space = start/pause, R = reset)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (state.modal.open || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (
+        tag === "INPUT" ||
+        tag === "TEXTAREA" ||
+        tag === "SELECT" ||
+        tag === "BUTTON" ||
+        tag === "A" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (event.code === "Space") {
+        event.preventDefault();
+        stretchPulseActions.toggleStartPause();
+      } else if (event.key === "r" || event.key === "R") {
+        event.preventDefault();
+        stretchPulseActions.resetTimer();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [state.modal.open]);
 
   return {
     state,

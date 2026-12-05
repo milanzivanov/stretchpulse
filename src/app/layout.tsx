@@ -1,22 +1,33 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Lora, Raleway } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const lora = Lora({
+  variable: "--font-lora",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const raleway = Raleway({
+  variable: "--font-raleway",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "StretchPulse — Pomodoro Stretch Reminder",
-  description: "Pomodoro-style focus and stretch reminder with guided moves, audio chimes, and daily progress tracking.",
+  title: "StretchPulse — Mindful Pomodoro & Stretch Reminder",
+  description:
+    "Calm Pomodoro-style focus and guided stretch reminder with tactile dial timer, soft audio chimes, and daily wellness stats.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
-      <body className="min-h-screen bg-slate-950 font-sans text-slate-100 antialiased selection:bg-emerald-500/30">
+    <html
+      lang="en"
+      data-theme="light"
+      className={`${lora.variable} ${raleway.variable} h-full antialiased`}
+    >
+      <body className="min-h-screen bg-bg font-sans text-fg antialiased selection:bg-primary/20 selection:text-fg">
         {children}
       </body>
     </html>

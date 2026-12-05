@@ -1,5 +1,7 @@
 export type TimerMode = "focus" | "stretch";
 
+export type ThemeMode = "light" | "dark";
+
 export type NotificationStatus =
   | "unsupported"
   | "default"
@@ -29,6 +31,7 @@ export interface PersistedState {
   autoStart: boolean;
   soundEnabled: boolean;
   volume: number;
+  theme?: ThemeMode;
   stats: PersistedStats;
 }
 

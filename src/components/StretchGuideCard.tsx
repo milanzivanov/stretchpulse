@@ -3,62 +3,140 @@
 import type { StretchMove } from "@/types/stretchpulse";
 
 interface StretchGuideCardProps {
-  move: StretchMove;
+  moves: readonly StretchMove[];
   currentIndex: number;
-  totalCount: number;
+  onPrevStretch: () => void;
   onNextStretch: () => void;
+  onSelectStretch: (index: number) => void;
 }
 
 export function StretchGuideCard({
-  move,
+  moves,
   currentIndex,
-  totalCount,
+  onPrevStretch,
   onNextStretch,
+  onSelectStretch,
 }: StretchGuideCardProps) {
+  const move = moves[currentIndex];
+
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
-          Quick Stretch Guide
-        </h2>
-        <button
-          type="button"
-          onClick={onNextStretch}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
-        >
-          Next Move
-          <svg
-            className="h-3.5 w-3.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+    <section
+      aria-label="Quick stretch guide"
+      className="sp-card rounded-3xl p-5 sm:p-6"
+    >
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-muted">
+            Quick Stretch Guide
+          </h2>
+          <p className="mt-0.5 text-[11px] font-medium text-muted" aria-live="polite">
+            Move {currentIndex + 1} of {moves.length} &middot; Up next for your break
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onPrevStretch}
+            aria-label="Previous stretch move"
+            className="sp-inset inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-fg transition-colors duration-150 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80"
           >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={onNextStretch}
+            aria-label="Next stretch move"
+            className="sp-inset inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-fg transition-colors duration-150 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:opacity-80"
+          >
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="text-base font-bold text-emerald-400">
+      <div className="sp-inset rounded-2xl p-4 sm:p-5">
+        <div className="mb-2.5 flex items-start justify-between gap-3">
+          <h3 className="font-serif text-lg font-semibold leading-snug text-fg">
             {move.name}
-          </span>
-          <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+          </h3>
+          <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-text tabular-nums">
             {move.duration}
           </span>
         </div>
-        <p className="text-xs leading-relaxed text-slate-300">{move.desc}</p>
-        <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Target: {move.target}</span>
-          <span>
-            {currentIndex + 1} / {totalCount}
+
+        <p className="text-sm leading-relaxed text-muted">{move.desc}</p>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-text">
+            <svg
+              className="h-3.5 w-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            {move.target}
           </span>
+
+          {/* Direct move selector dots with >=28px hit areas */}
+          <div
+            className="-mr-1.5 flex items-center"
+            role="group"
+            aria-label="Choose a stretch move"
+          >
+            {moves.map((item, idx) => {
+              const active = idx === currentIndex;
+              return (
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => onSelectStretch(idx)}
+                  aria-label={`Select stretch ${idx + 1}: ${item.name}`}
+                  aria-pressed={active}
+                  className="group inline-flex min-h-[28px] min-w-[28px] cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                >
+                  <span
+                    className={`block h-2.5 rounded-full transition-[width,background-color] duration-200 ${
+                      active
+                        ? "w-5 bg-accent"
+                        : "w-2.5 bg-line-strong group-hover:bg-accent/60"
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
